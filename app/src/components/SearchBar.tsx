@@ -109,7 +109,7 @@ export function SearchBar({ mapCenter, onSelect, onClear }: SearchBarProps) {
             : "Search your address or favorite CitiBike dock..."
         }
         className="w-full rounded-xl border border-ta-orange bg-white py-2.5 pl-10 pr-9
-                    text-sm text-slate-800 placeholder:text-slate-400 shadow-sm
+                    text-base text-slate-800 placeholder:text-slate-400 shadow-sm md:text-sm
                     outline-none transition focus:ring-2 focus:ring-ta-orange/30"
       />
       <div className="absolute inset-y-0 right-0 flex items-center pr-3">
