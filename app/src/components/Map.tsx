@@ -43,6 +43,7 @@ import Narrator from "./Narrator";
 import { ExploreHint } from "./Legend";
 import { SearchBar } from "./SearchBar";
 import { useIsMobile } from "../lib/useIsMobile";
+import { pointerCanHover } from "../lib/pointer";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import IntroOverlay from "./IntroOverlay";
@@ -234,6 +235,10 @@ function MapView({
     // hovered dock's own label, and clearing it would yank it out from under
     // the pointer. (Pins were tall enough to mask this; dots aren't.)
     if (e.originalEvent.target !== e.target.getCanvas()) return;
+    // A tap sends a synthetic mousemove first. Treating it as a hover would put
+    // the name bubble up, and iOS Safari then drops the tap's click (see
+    // pointer.ts) — the dock would need a second tap to pick.
+    if (!pointerCanHover()) return;
     // Pointer over anything pickable (dots, their hit pads, pins).
     e.target.getCanvas().style.cursor = e.features?.length ? "pointer" : "";
     const id = e.features?.[0]?.properties?.station_id;

@@ -16,7 +16,10 @@ export default function IntroOverlay({
     <motion.div
       // Above the story's panels and overlays (z-10, portalled later in body,
       // so they'd win a tie) when it's reopened mid-story from the corner dot.
-      className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-white/75 p-4 pb-16 backdrop-blur-sm"
+      // A column: the card centres itself in the free space (my-auto, which
+      // unlike justify-center never clips the top when the card overflows) and
+      // the links follow it in the flow.
+      className="fixed inset-0 z-30 flex flex-col items-center overflow-y-auto bg-white/75 p-4 backdrop-blur-sm"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -30,7 +33,7 @@ export default function IntroOverlay({
       >
         <X size={20} />
       </button>
-      <div className="flex w-full max-w-xl flex-col gap-5 text-gray-800">
+      <div className="my-auto flex w-full max-w-xl flex-col gap-5 text-gray-800">
         <img
           src="/ta_logo_RGB_REFRESH_transparent.webp"
           alt="Transportation Alternatives"
@@ -59,9 +62,10 @@ export default function IntroOverlay({
           </button>
         </div>
       </div>
-      {/* Pinned bottom-center; the overlay's pb-16 keeps the card clear of it
-          when the card is tall enough to scroll. */}
-      <nav className="fixed bottom-4 left-1/2 flex -translate-x-1/2 gap-5 whitespace-nowrap text-sm text-gray-600 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-gray-900">
+      {/* Bottom of the column, in the flow rather than position: fixed — iOS
+          shoves fixed-bottom elements up over the card when the keyboard
+          opens for the search bar. */}
+      <nav className="flex shrink-0 gap-5 whitespace-nowrap pt-6 text-sm text-gray-600 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-gray-900">
         <a href="/info">Info</a>
         <a
           href="https://github.com/TransportationAlternatives/projects.transalt.org/tree/main/citibike-price"
