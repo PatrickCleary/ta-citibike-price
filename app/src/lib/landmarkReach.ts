@@ -1,7 +1,7 @@
 // Which landmarks a pick's walkshed reaches. The story's reflect step names the
-// farthest few landmarks inside the ≤11-minute shed and the nearest few outside
-// it ("You can get to A, B and C, but not D, E or F."); the compare step names
-// the farthest iconic (tier 1) ones the ≤45-minute shed reaches.
+// farthest few landmarks inside the ≤13-minute shed and the nearest few outside
+// it ("You can get to A, B and C, but not D, E or F."); the closing far step
+// names the farthest iconic (tier 1) ones the ≤45-minute shed reaches.
 //
 // "Reaches" means any part of the place: the pin, or any point sampled along
 // its footprint (data/landmarkAreas.json, from OpenStreetMap via
@@ -76,7 +76,7 @@ function meters(a: [number, number], b: [number, number]): number {
 
 export function landmarkReach(
   shed: Walkshed,
-  tier: 11 | 45,
+  tier: 13 | 45,
   origin: [number, number], // [lon, lat]
   { count = 3, only }: { count?: number; only?: (l: Landmark) => boolean } = {},
 ): LandmarkReach {

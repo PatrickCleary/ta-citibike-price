@@ -11,15 +11,15 @@ import { TIERS } from "../lib/walksheds";
 // the full sentence wraps the count onto two lines.
 const LEGEND_LABELS: Record<StepKey, { full: string; short: string }> = {
   near: {
-    full: "stations within a $3 fare today (11 min)",
-    short: "stations, $3 today (11 min)",
+    full: "stations for $3.65 today (13 min)",
+    short: "stations, $3.65 today (13 min)",
   },
   far: {
-    full: "stations within a $3 capped fare (45 min)",
-    short: "stations, $3 capped (45 min)",
+    full: "stations for $3.65 from Jan 19 (45 min)",
+    short: "stations, $3.65 from Jan 19 (45 min)",
   },
 };
-const TIER_KEY: Record<StepKey, "11" | "45"> = { near: "11", far: "45" };
+const TIER_KEY: Record<StepKey, "13" | "45"> = { near: "13", far: "45" };
 
 export const rgbOf = (step: StepKey) => (step === "near" ? COLOR_NEAR : COLOR_ALL);
 
@@ -39,7 +39,7 @@ export function Legend({
 }) {
   const selected = useApp((s) => s.selected);
   // Same query Map.tsx fires on pick, so this is a cache hit by the time the
-  // near step shows. The 45 set is a superset of 11, so each is a plain count.
+  // near step shows. The 45 set is a superset of 13, so each is a plain count.
   const routes = useRoutes(selected?.id ?? null).data;
   const isOn = (step: StepKey) => (layers ? layers[step] : true);
   const shown = steps.filter(isOn);
@@ -125,29 +125,22 @@ export function Legend({
   );
 }
 
-// The top-left card's content on the far step: its map key (and tier toggle).
-// Map.tsx hides the card on every other step; the near step's key is in the
-// reflect panel (ReflectPanel).
-export function StepLegend() {
-  const phase = useApp((s) => s.phase);
-  const layers = useApp((s) => s.layers);
-  const setLayers = useApp((s) => s.setLayers);
-  const exploring = useApp((s) => s.exploring);
-  if (phase === "far") {
-    if (exploring) {
-      return (
-        <p className="text-sm text-gray-800">
-          Tap any station on the map to see how far it gets you.
-        </p>
-      );
-    }
-    return (
-      <Legend
-        steps={["near", "far"]}
-        layers={layers}
-        onToggle={(k) => setLayers({ ...layers, [k]: !layers[k] })}
-      />
-    );
-  }
-  return null;
+// The top-left card while exploring on the far step (FinalPanel's "try another
+// station"): what to do, and a way back to the panel without picking.
+export function ExploreHint() {
+  const setExploring = useApp((s) => s.setExploring);
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-sm text-gray-800">
+        Tap any station on the map to see how far it gets you.
+      </p>
+      <button
+        type="button"
+        className="shrink-0 cursor-pointer text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-900"
+        onClick={() => setExploring(false)}
+      >
+        Cancel
+      </button>
+    </div>
+  );
 }

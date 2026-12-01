@@ -74,10 +74,10 @@ export function SearchBar({ mapCenter, onSelect, onClear }: SearchBarProps) {
   };
 
   return (
-    <div className="relative w-full pointer-events-auto shadow-lg">
+    <div className="relative w-full pointer-events-auto rounded-xl shadow-lg">
       <div className="absolute inset-y-0 left-0 flex items-center pl-3.5">
         <svg
-          className="h-4 w-4 text-slate-400"
+          className="h-4 w-4 text-ta-orange"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -108,14 +108,14 @@ export function SearchBar({ mapCenter, onSelect, onClear }: SearchBarProps) {
             ? "Search an address or station"
             : "Search your address or favorite CitiBike dock..."
         }
-        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9
+        className="w-full rounded-xl border border-ta-orange bg-white py-2.5 pl-10 pr-9
                     text-sm text-slate-800 placeholder:text-slate-400 shadow-sm
-                    outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30"
+                    outline-none transition focus:ring-2 focus:ring-ta-orange/30"
       />
       <div className="absolute inset-y-0 right-0 flex items-center pr-3">
         {isLoading ? (
           <svg
-            className="h-4 w-4 animate-spin text-sky-500"
+            className="h-4 w-4 animate-spin text-ta-orange"
             fill="none"
             viewBox="0 0 24 24"
           >
@@ -175,13 +175,13 @@ export function SearchBar({ mapCenter, onSelect, onClear }: SearchBarProps) {
                 onClick={() => handleSelect(s)}
                 onMouseEnter={() => setActiveIndex(i)}
                 className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm transition
-                    ${i === activeIndex ? "bg-sky-50 text-slate-900" : "text-slate-700 hover:bg-slate-50"}`}
+                    ${i === activeIndex ? "bg-ta-orange/10 text-slate-900" : "text-slate-700 hover:bg-slate-50"}`}
               >
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs
                       ${
                         s.type === "station"
-                          ? "bg-sky-100 text-sky-600"
+                          ? "bg-ta-orange/15 text-ta-orange"
                           : "bg-amber-100 text-amber-600"
                       }`}
                 >

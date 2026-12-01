@@ -3,6 +3,8 @@
 
 @theme {
   --font-sans: "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+  /* TA brand orange; same as BRAND_ORANGE in src/lib/constants.ts. */
+  --color-ta-orange: #f5532b;
 }
 
 html,

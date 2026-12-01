@@ -13,7 +13,7 @@
 //
 // When the story's copy names landmarks (useHighlight: the reflect step's "you
 // can get to A, but not B"), those are placed first so they always win their
-// space, drawn emphasised (a ring in the near orange for reachable, grey and
+// space, drawn emphasised (a ring in the draw-out's colour for reachable, grey and
 // struck through for out of reach), and every other label dims back.
 //
 // Same DOM-marker pattern as StationBubble: Marker keeps each element positioned
@@ -27,7 +27,7 @@ import maplibregl from "maplibre-gl";
 import { LANDMARKS, type Landmark } from "../data/landmarks";
 import { useMapStore } from "../lib/mapStore";
 import { useApp, useHighlight } from "../lib/store";
-import { COLOR_NEAR } from "../lib/tripLines";
+import { COLOR_ALL, COLOR_NEAR } from "../lib/tripLines";
 
 // Tier never hides a landmark on its own — every one shows wherever there is
 // room. Tier only decides who wins when two labels would overlap: tier 1 first.
@@ -78,6 +78,7 @@ export default function Landmarks() {
   const placed = useVisibleLandmarks(early || playing ? null : map);
   const reachable = useHighlight((s) => s.reachable);
   const unreachable = useHighlight((s) => s.unreachable);
+  const tone = useHighlight((s) => s.tone);
   const anyMarked = reachable.length + unreachable.length > 0;
 
   const byId = useMemo(
@@ -96,6 +97,7 @@ export default function Landmarks() {
             map={map}
             landmark={landmark}
             compact={compact}
+            ringRgb={tone === "far" ? FAR_RGB : NEAR_RGB}
             mark={
               reachable.includes(id)
                 ? "can"
@@ -221,16 +223,20 @@ function useVisibleLandmarks(map: maplibregl.Map | null): Placed[] {
 }
 
 const NEAR_RGB = `rgb(${COLOR_NEAR.join(",")})`;
+const FAR_RGB = `rgb(${COLOR_ALL.join(",")})`;
 
 function LandmarkMarker({
   map,
   landmark,
   compact,
   mark,
+  ringRgb,
 }: {
   map: maplibregl.Map;
   landmark: Landmark;
   compact: boolean;
+  /** The reachable ring's colour: the draw-out the copy is about. */
+  ringRgb: string;
   /** Named by the copy as reachable ("can") or not ("cant"); "dim" while the
    *  copy names others. */
   mark: "can" | "cant" | "dim" | null;
@@ -283,7 +289,7 @@ function LandmarkMarker({
           width: ICON_W,
           height: ICON_W,
           boxShadow: named
-            ? `0 0 0 2px ${mark === "can" ? NEAR_RGB : "rgb(156,163,175)"}`
+            ? `0 0 0 2px ${mark === "can" ? ringRgb : "rgb(156,163,175)"}`
             : undefined,
         }}
         aria-hidden="true"

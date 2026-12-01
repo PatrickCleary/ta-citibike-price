@@ -1,7 +1,7 @@
 # Citi Bike Sheds — web app
 
 Static map of Citi Bike stations. Click a station to see its bike sheds — the
-area reachable within 11 and 45 minutes of riding.
+area reachable within 13 and 45 minutes of riding.
 
 **Stack:** Astro (static) · MapLibre GL JS · Stadia basemap · React island ·
 Tailwind v4. Data is GeoJSON throughout — no tiles server.
@@ -12,7 +12,7 @@ Source of truth lives at the repo root and is produced by `compute_bikesheds.py`
 
 - `stations.json` — GBFS station list
 - `output/<station_id>.geojson` — one file per station, each a FeatureCollection
-  with a polygon per contour (`contour: 11`, `contour: 45`)
+  with a polygon per contour (`contour: 13`, `contour: 45`)
 
 `npm run build:data` (run automatically by `npm run build`) derives the app's
 station data into `public/stations.geojson` (gitignored, regenerated on demand)
@@ -50,7 +50,9 @@ Stadia dashboard, or the basemap tiles will 403.
 The build only generates `stations.geojson` from `../stations.json`, so the
 deploy stays small (about 3 MB). Per-station routes, reach lists and walksheds
 are fetched at runtime from the public Supabase bucket; see `src/lib/*.ts` for
-the `PUBLIC_*_BASE_URL` overrides.
+the `PUBLIC_*_BASE_URL` overrides. The Cloudflare Web Analytics token is public
+and written into `src/components/CloudflareAnalytics.astro`, so it needs no
+Netlify setting.
 
 To deploy by hand instead, run `npm run build` locally and drag `app/dist` onto
 https://app.netlify.com/drop.

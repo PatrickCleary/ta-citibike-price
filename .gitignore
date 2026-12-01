@@ -9,3 +9,4 @@ valhalla/valhalla_tiles.tar
 walksheds/
 walkshed_unions/
 .venv/
+__pycache__/

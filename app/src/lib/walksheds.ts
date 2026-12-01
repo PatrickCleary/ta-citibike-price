@@ -1,7 +1,7 @@
 // Walkshed layer for the map.
 //
 // For each origin we precompute one shape per tier: the union of the 5-minute
-// walk sheds around the origin and every station reachable within 11 / 45 min
+// walk sheds around the origin and every station reachable within 13 / 45 min
 // (see compute_walksheds.py). The story fades a tier's shed in once that tier's
 // trip lines have finished drawing out, in the same colour as the lines.
 //
@@ -17,7 +17,7 @@ import { COLOR_ALL, COLOR_NEAR } from "./tripLines";
 import type { StepKey } from "./store";
 
 const DEFAULT_WALKSHED_BASE_URL =
-  "https://kevndteqglsoslznrntz.supabase.co/storage/v1/object/public/ta-citibike-price/walkshed_unions";
+  "https://kevndteqglsoslznrntz.supabase.co/storage/v1/object/public/ta-citibike-price/v2/walkshed_unions";
 
 const WALKSHED_BASE_URL = (
   import.meta.env.PUBLIC_WALKSHED_BASE_URL || DEFAULT_WALKSHED_BASE_URL
@@ -25,7 +25,7 @@ const WALKSHED_BASE_URL = (
 
 export type Walkshed = FeatureCollection<
   Polygon | MultiPolygon,
-  { tier: 11 | 45 }
+  { tier: 13 | 45 }
 >;
 
 // Returns null when a station has no walkshed file yet.
@@ -41,18 +41,18 @@ const FADE_MS = 900;
 
 const rgb = ([r, g, b]: [number, number, number]) => `rgb(${r},${g},${b})`;
 
-// One fill + outline per step. Near is the ≤11 shed in the near lines' orange;
+// One fill + outline per step. Near is the ≤13 shed in the near lines' orange;
 // far is the ≤45 shed in the far lines' indigo (the far step recolours every
 // line blue, so its shed does too).
-export const TIERS: Record<StepKey, { tier: 11 | 45; color: string; fill: number }> = {
-  near: { tier: 11, color: rgb(COLOR_NEAR), fill: 0.22 },
+export const TIERS: Record<StepKey, { tier: 13 | 45; color: string; fill: number }> = {
+  near: { tier: 13, color: rgb(COLOR_NEAR), fill: 0.22 },
   far: { tier: 45, color: rgb(COLOR_ALL), fill: 0.18 },
 };
 const LINE_OPACITY = 0.9;
 
 // How strongly a tier's shed shows. "ghost" is the near shed kept on, faded,
-// under the far draw-out: the outline and shading of where $3 gets you today,
-// for the subsidized ride to grow out past.
+// under the far draw-out: the outline and shading of where $3.65 gets you today,
+// for the capped ride (from Jan 19, 2027) to grow out past.
 export type ShedLevel = "off" | "ghost" | "on";
 // Strong enough to read on top of the ≤45 shed's fill once that fades in
 // beneath it (the near layers stack above the far ones), but still clearly
@@ -147,7 +147,7 @@ export class WalkshedLayer {
 // [[w, s], [e, n]] around the given tiers' sheds, or null if none are present.
 export function walkshedBounds(
   data: Walkshed,
-  tiers: (11 | 45)[],
+  tiers: (13 | 45)[],
 ): [[number, number], [number, number]] | null {
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   const visit = (c: unknown): void => {

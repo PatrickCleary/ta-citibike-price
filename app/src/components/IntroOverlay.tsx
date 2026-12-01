@@ -14,7 +14,9 @@ export default function IntroOverlay({
 }) {
   return (
     <motion.div
-      className="fixed inset-0 z-10 flex items-center justify-center overflow-y-auto bg-white/75 p-4 backdrop-blur-sm"
+      // Above the story's panels and overlays (z-10, portalled later in body,
+      // so they'd win a tie) when it's reopened mid-story from the corner dot.
+      className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-white/75 p-4 pb-16 backdrop-blur-sm"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -35,28 +37,40 @@ export default function IntroOverlay({
           className="h-10 w-auto self-start md:h-12"
         />
         <h1 className="text-3xl font-semibold text-gray-900 md:text-4xl">
-          How far does $3 go in New York City?
+          What does the $3.65 Citi Bike cap mean for you?
         </h1>
         <p className="text-base leading-relaxed md:text-lg">
-          Citi Bike is too expensive. In just five years, the price to ride an
-          e-bike has tripled. $3 is the price of a subway or bus fare, but it
-          will only buy a Citi Bike member <strong>11 minutes</strong> of
-          riding.
+          Today, $3.65 buys a Citi Bike member just{" "}
+          <strong>13 minutes</strong> on an e-bike. Starting January 19, 2027,
+          member e-bike fares are capped at $3.65 for rides of up to{" "}
+          <strong>45 minutes</strong>.
         </p>
         <p className="text-base leading-relaxed md:text-lg">
-          Choose a Citi Bike station to see how far $3.00 will get you in New
-          York City.
+          Choose a Citi Bike station to see how far $3.65 gets you today, and
+          how far it will get you once the cap starts.
         </p>
         <div className="flex flex-col gap-3">
           {search}
           <button
-            className="cursor-pointer self-center text-sm text-gray-600 underline underline-offset-2 hover:text-gray-900"
+            className="cursor-pointer self-center text-sm text-ta-orange underline underline-offset-2 hover:opacity-80"
             onClick={onDismiss}
           >
             Or find one on the map
           </button>
         </div>
       </div>
+      {/* Pinned bottom-center; the overlay's pb-16 keeps the card clear of it
+          when the card is tall enough to scroll. */}
+      <nav className="fixed bottom-4 left-1/2 flex -translate-x-1/2 gap-5 whitespace-nowrap text-sm text-gray-600 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-gray-900">
+        <a href="/info">Info</a>
+        <a
+          href="https://github.com/TransportationAlternatives/projects.transalt.org/tree/main/citibike-price"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+      </nav>
     </motion.div>
   );
 }

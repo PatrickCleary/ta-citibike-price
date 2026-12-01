@@ -1,10 +1,10 @@
 // Animated routed-trip lines, drawn with deck.gl over the MapLibre map.
 //
 // On selection we decode the origin station's per-destination polylines and
-// split them into two tiers (≤11 min and the <45 min ). Each vertex
+// split them into two tiers (≤13 min and the <45 min ). Each vertex
 // carries a timestamp = the ride time to reach it at a constant 11.2 mph. The
 // two tiers are driven INDEPENDENTLY via setTiers(): the "near" step draws the
-// ≤11 set out, the "far" step draws the full ≤45 set out in all-blue.
+// ≤13 set out, the "far" step draws the full ≤45 set out in all-blue.
 //
 // Each line carries a head (ScatterplotLayer): a bead rides the drawing front,
 // then "plops" (scale overshoot) into the destination dock. Lines are drawn as
@@ -20,8 +20,8 @@ import type { Routes } from "./trips";
 import { PLAYBACK_SPEEDUP, useHover, type StepKey } from "./store";
 import { DOCKS_LAYER } from "./dockController";
 
-export const COLOR_NEAR: [number, number, number] = [245, 83, 43]; // ≤11 min — brand orange
-export const COLOR_ALL: [number, number, number] = [99, 102, 241]; // 11–45 min — indigo
+export const COLOR_NEAR: [number, number, number] = [245, 83, 43]; // ≤13 min — brand orange
+export const COLOR_ALL: [number, number, number] = [99, 102, 241]; // 13–45 min — indigo
 
 // Ride speed used to convert route distance into ride time.
 const SPEED_MPS = (11.2 * 1609.344) / 3600; // 11.2 mph ≈ 5.01 m/s
@@ -95,7 +95,7 @@ const HIDDEN: TierState = { visible: false, progress: 0, opacity: 1 };
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 // The trip-line frame is a pure function of (step, local progress t ∈ [0,1]):
-// step "near" draws the ≤11 set out; step "far" draws the full ≤45 set out in
+// step "near" draws the ≤13 set out; step "far" draws the full ≤45 set out in
 // all-blue. Returns the two tier states to feed setTiers — all camera/dock
 // concerns live elsewhere.
 export function tiersForPhase(
@@ -108,7 +108,7 @@ export function tiersForPhase(
       all: HIDDEN,
     };
   }
-  // "far": the ≤45 set is a superset of the ≤11 set, so the all tier already
+  // "far": the ≤45 set is a superset of the ≤13 set, so the all tier already
   // covers every near destination — draw it alone, recoloured all-blue. (Don't
   // also draw the near tier: it's scaled by nearEnd, not allEnd, so it'd crawl
   // out at ~nearEnd/allEnd speed as a redundant slow second wave.)
@@ -295,11 +295,11 @@ export class TripLines {
   }
 
   // Decode a station's routes into the two tiers. The all tier is the <45 min
-  // band; the ≤11 set is its own tier (and stays its colour throughout).
+  // band; the ≤13 set is its own tier (and stays its colour throughout).
   show(routes: Routes) {
-    const near = new Set(Object.keys(routes["11"]));
-    this.nearTrips = Object.keys(routes["11"])
-      .map((dest) => decode(dest, routes["11"][dest], COLOR_NEAR, 0))
+    const near = new Set(Object.keys(routes["13"]));
+    this.nearTrips = Object.keys(routes["13"])
+      .map((dest) => decode(dest, routes["13"][dest], COLOR_NEAR, 0))
       .filter((t): t is Trip => t !== null);
     this.allTrips = Object.keys(routes["45"])
       .map((dest) => decode(dest, routes["45"][dest], COLOR_ALL, 0))
@@ -395,7 +395,7 @@ export class TripLines {
     };
 
     // All first, near last: when both tiers show (the far step's toggle), the
-    // ≤11 docks sit on top of the ≤45 superset instead of being buried under it.
+    // ≤13 docks sit on top of the ≤45 superset instead of being buried under it.
     build(this.allTrips, this.allEnd, this.allDone, all);
     build(this.nearTrips, this.nearEnd, this.nearDone, near);
 
@@ -438,7 +438,7 @@ export class TripLines {
 
     this.overlay.setProps({
       layers: [
-        // near under all so the 45-min set overlays the faded 11-min set
+        // near under all so the 45-min set overlays the faded 13-min set
         tripLayer(TRIP_NEAR, this.nearTrips, this.nearEnd, near),
         tripLayer(TRIP_ALL, this.allTrips, this.allEnd, all),
         new ScatterplotLayer<Head>({

@@ -3,12 +3,14 @@
 
 Reads the per-station isochrone polygons in output/ (produced by
 compute_bikesheds.py) and, for each station, records which OTHER stations fall
-within its 11-min and 45-min bicycle sheds. Writes one small file per station:
+within its 13-min and 45-min bicycle sheds. Stations the app leaves off the map
+(see pipeline_stations.py) are neither origins nor destinations. Writes one small
+file per station:
 
-    reachable/<station_id>.json  ->  {"11": ["<id>", ...], "45": ["<id>", ...]}
+    reachable/<station_id>.json  ->  {"13": ["<id>", ...], "45": ["<id>", ...]}
 
-The "45" list is a superset of "11". The origin station is excluded from its
-own lists, and stations in excluded_stations.json are excluded from every list. These files are served per-station to the web app the same way the
+The "45" list is a superset of "13". The origin station is excluded from its
+own lists. These files are served per-station to the web app the same way the
 shed polygons are (upload with upload_to_supabase.py, prefix "reachable").
 """
 import json
@@ -17,17 +19,14 @@ import os
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
+from pipeline_stations import load_stations
+
 OUTDIR = "output"
 REACHDIR = "reachable"
-EXCLUDED = "excluded_stations.json"
 
 
 def main():
-    with open("stations.json") as f:
-        stations = json.load(f)["data"]["stations"]
-
-    with open(EXCLUDED) as f:
-        excluded = set(json.load(f)["stations"])
+    stations = load_stations()
 
     os.makedirs(REACHDIR, exist_ok=True)
 
@@ -37,7 +36,7 @@ def main():
     tree = STRtree(points)
 
     written = missing = 0
-    sum11 = sum45 = 0
+    sum13 = sum45 = 0
     for sid in ids:
         path = os.path.join(OUTDIR, f"{sid}.geojson")
         if not os.path.exists(path) or os.path.getsize(path) == 0:
@@ -53,7 +52,7 @@ def main():
             sheds.setdefault(t, []).append(shape(feat["geometry"]))
 
         entry = {}
-        for t in (11, 45):
+        for t in (13, 45):
             inside = set()
             for g in sheds.get(t, []):
                 # STRtree query returns indices of points whose bbox intersects
@@ -62,7 +61,6 @@ def main():
                     if g.contains(points[idx]):
                         inside.add(ids[idx])
             inside.discard(sid)  # drop the origin station itself
-            inside -= excluded
             entry[str(t)] = sorted(inside)
 
         tmp = os.path.join(REACHDIR, f"{sid}.json.tmp")
@@ -70,14 +68,14 @@ def main():
             json.dump(entry, out)
         os.replace(tmp, os.path.join(REACHDIR, f"{sid}.json"))
         written += 1
-        sum11 += len(entry["11"])
+        sum13 += len(entry["13"])
         sum45 += len(entry["45"])
 
-    avg11 = sum11 / written if written else 0
+    avg13 = sum13 / written if written else 0
     avg45 = sum45 / written if written else 0
     print(f"wrote {written} files to {REACHDIR}/ "
           f"({missing} missing isochrones skipped)")
-    print(f"avg reachable: 11-min={avg11:.1f}  45-min={avg45:.1f}")
+    print(f"avg reachable: 13-min={avg13:.1f}  45-min={avg45:.1f}")
 
 
 if __name__ == "__main__":

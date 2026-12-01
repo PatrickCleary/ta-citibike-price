@@ -27,7 +27,7 @@ export default function PickedHeader({
         variants={LINE}
         className="text-3xl font-semibold leading-tight text-balance text-gray-900 md:text-5xl"
       >
-        Let’s see how far $3.00 on an electric Citi Bike will get you today
+        Let’s see how far $3.65 on an electric Citi Bike will get you today
       </motion.h1>
       <motion.p variants={LINE} className="text-lg text-gray-800 md:text-2xl">
         From{" "}

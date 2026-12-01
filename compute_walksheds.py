@@ -2,7 +2,7 @@
 """Build the combined 5-min walk shed around a station's reachable trip ends.
 
 For an origin station, takes the origin plus every station reachable within
-11 and 45 min (reachable/<id>.json) and unions each one's 5-minute walking
+13 and 45 min (reachable/<id>.json) and unions each one's 5-minute walking
 isochrone into a single shape per tier.
 
 Per-station walk sheds come from the local Valhalla service (pedestrian
@@ -13,7 +13,7 @@ costing) and are cached, since every origin reuses the same ones:
 The per-origin union is written as:
 
     walkshed_unions/<station_id>.geojson  # FeatureCollection, one feature per tier
-        properties: {"station_id", "tier": 11 | 45, "stations": <count>}
+        properties: {"station_id", "tier": 13 | 45, "stations": <count>}
 
 Usage:  python3 compute_walksheds.py [station_id] [--force]
 
@@ -33,10 +33,11 @@ from shapely import affinity
 from shapely.geometry import MultiPolygon, Polygon, mapping, shape
 from shapely.ops import unary_union
 
+from pipeline_stations import load_stations
+
 VALHALLA = "http://localhost:8002/isochrone"
 WALK_MINUTES = 5
 REACHDIR = "reachable"
-EXCLUDED = "excluded_stations.json"  # never unioned in as a destination
 SHEDDIR = "walksheds"
 OUTDIR = "walkshed_unions"
 WORKERS = 8
@@ -130,13 +131,11 @@ def load_sheds(stations):
 
 # Per-process state for the union workers, set once by init_worker so each
 # task doesn't re-pickle every station's walk shed.
-_stations = _sheds = _excluded = None
+_stations = _sheds = None
 
 
 def init_worker(stations):
-    global _stations, _sheds, _excluded
-    with open(EXCLUDED) as f:
-        _excluded = set(json.load(f)["stations"])
+    global _stations, _sheds
     _stations = stations
     _sheds = {}
     for sid in stations:
@@ -153,9 +152,8 @@ def build_union(origin):
     with open(os.path.join(REACHDIR, f"{origin}.json")) as f:
         reach = json.load(f)
     features, summary = [], []
-    for t in (11, 45):
-        ids = [origin] + [d for d in reach[str(t)]
-                          if d in _stations and d not in _excluded]
+    for t in (13, 45):
+        ids = [origin] + [d for d in reach[str(t)] if d in _stations]
         geoms = [_sheds[s] for s in ids if s in _sheds]
         if not geoms:
             continue
@@ -184,9 +182,7 @@ def main():
     if len(args) > 1:
         sys.exit("Usage: python3 compute_walksheds.py [station_id] [--force]")
 
-    with open("stations.json") as f:
-        stations = {s["station_id"]: s
-                    for s in json.load(f)["data"]["stations"]}
+    stations = {s["station_id"]: s for s in load_stations()}
     os.makedirs(OUTDIR, exist_ok=True)
 
     if args:

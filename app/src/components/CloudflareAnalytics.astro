@@ -1,0 +1,22 @@
+---
+// Cloudflare Web Analytics: cookieless page-view counts, no banner needed.
+// Works on any host (the site is on Netlify); the beacon just reports to
+// Cloudflare. Token from Cloudflare dashboard > Analytics & Logs > Web Analytics
+// > the site > Manage site > JS snippet. It's public (it ships in every page),
+// so it lives here rather than in an env var the Netlify build can't see.
+//
+// Production builds only, so local dev doesn't count as visits.
+const TOKEN = "f149d48c30a8424f9d18da83bc21bfb3";
+const enabled = import.meta.env.PROD && TOKEN !== "";
+---
+
+{
+  enabled && (
+    <script
+      is:inline
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={JSON.stringify({ token: TOKEN })}
+    />
+  )
+}

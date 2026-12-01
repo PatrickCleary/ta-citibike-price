@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compute 11-min and 45-min bicycle bikesheds for every Citi Bike station
+"""Compute 13-min and 45-min bicycle bikesheds for every Citi Bike station
 via a local Valhalla isochrone service. One GeoJSON per station in output/."""
 import json
 import os
@@ -9,16 +9,17 @@ import urllib.request
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from pipeline_stations import load_stations
+
 VALHALLA = "http://localhost:8002/isochrone"
 OUTDIR = "output"
-CONTOURS = [{"time": 11}, {"time": 45}]
+CONTOURS = [{"time": 13}, {"time": 45}]
 WORKERS = 8
 RETRIES = 3
 
 os.makedirs(OUTDIR, exist_ok=True)
 
-with open("stations.json") as f:
-    stations = json.load(f)["data"]["stations"]
+stations = load_stations()  # NJ and Governors Island docks are left out
 
 
 def fetch(station):

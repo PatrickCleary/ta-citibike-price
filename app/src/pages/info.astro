@@ -1,0 +1,61 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+
+// Google Form for volunteer sign-ups (one email field; replies go to the TA team).
+const SIGNUP_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLScQANRb67jXTjfDjwZKhvLrbemlMuIMp0IXtbmuEz03NkpRDw/viewform";
+---
+
+<TextPage title="Info" description="Who made the Citi Bike map, how it was made, and how to get involved.">
+  <section class="flex flex-col gap-4">
+    <h2 class="text-2xl font-semibold text-gray-900">Info</h2>
+    <p>
+      The concept for this app was developed by the Transportation Alternatives
+      team and built by a group of volunteers.
+    </p>
+    <p>
+      Interested in working on future projects?
+      <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer">Sign up here</a>.
+    </p>
+    <p>
+      Want to support Transportation Alternatives' work?
+      <a href="https://transalt.org/donate" target="_blank" rel="noopener noreferrer">Donate here</a>.
+    </p>
+  </section>
+
+  <section class="flex flex-col gap-6">
+    <h2 class="text-2xl font-semibold text-gray-900">Methodology</h2>
+    <!-- Copy a <div> per topic. -->
+    <div class="flex flex-col gap-2">
+      <h3 class="font-semibold text-gray-900">Bike speed</h3>
+      <p>
+        We assume an average of 11.2 mph. E-bikes in NYC are capped at 15 mph,
+        and real rides are slower once you count traffic lights, traffic, and
+        docking. We checked this against real Citi Bike trips.
+      </p>
+    </div>
+    <div class="flex flex-col gap-2">
+      <h3 class="font-semibold text-gray-900">Paths</h3>
+      <p>
+        Routes follow the bike network in
+        <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>,
+        an open-source router built on OpenStreetMap.
+      </p>
+    </div>
+    <div class="flex flex-col gap-2">
+      <h3 class="font-semibold text-gray-900">Reachable regions</h3>
+      <p>
+        The area within a 5-minute walk of any Citi Bike station you can
+        reach. The cutoff is a judgment call, but five minutes is a reasonable
+        walk, and at that distance the stations usually merge into one region.
+      </p>
+    </div>
+    <div class="flex flex-col gap-2">
+      <h3 class="font-semibold text-gray-900">Data and code</h3>
+      <p>
+        The data and code behind this map are on
+        <a href="https://github.com/TransportationAlternatives/projects.transalt.org/tree/main/citibike-price" target="_blank" rel="noopener noreferrer">GitHub</a>.
+      </p>
+    </div>
+  </section>
+</TextPage>

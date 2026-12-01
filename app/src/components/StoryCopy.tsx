@@ -1,42 +1,26 @@
-import { useMemo, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { useApp, type Phase } from "../lib/store";
+import { useMemo } from "react";
+import { useApp } from "../lib/store";
 import { useRoutes, useWalkshed } from "../lib/queries";
 import { landmarkReach } from "../lib/landmarkReach";
 import type { Landmark } from "../data/landmarks";
+import { Check, X } from "lucide-react";
+import { COLOR_ALL, COLOR_NEAR } from "../lib/tripLines";
 
-// The story's narrative beats, centred over the map. Separate from the
-// top-left card (station name + legends) and the bottom bar (controls), so the
-// copy reads as the moment's headline rather than a caption. The reflect step
-// is a panel beside the map instead (ReflectPanel, built from the two pieces
-// exported below).
-const COPY: Partial<Record<Phase, ReactNode>> = {
-  compare: <CompareCopy />,
-  final: (
-    <>
-      <p>
-        A 45-minute Citi Bike ride shouldn’t cost more than $3 — and we’re bringing Citi Bike riders together to form the City Bike Riders Union, calling for public subsidies and efficiency improvements to bring the price down. Learn more and join our movement.
-      </p>
-      {/* The card is pointer-events-none so clicks reach the map; the CTA opts
-          back in. */}
-      <a
-        href="https://act.transalt.org/a/3citibike"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="pointer-events-auto mt-2 cursor-pointer self-center rounded-full bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-      >
-        Take action
-      </a>
-    </>
-  ),
-};
+// The story's copy, set in the panels beside the map: the reflect step's
+// (ReflectPanel) and the closing far step's (FinalPanel).
 
-// The pitch for the far draw-out: what a subsidy would buy.
-export const SUBSIDY_COPY = (
-  <p>
-    Now, if New York subsidized Citi Bike — like it subsidizes every bus,
-    train, and ferry — three dollars could get you a 45-minute ride.
-  </p>
+// Where the closing pitch sends people.
+export const TAKE_ACTION_URL = "https://act.transalt.org/a/3citibike";
+
+// The closing pitch, above Take action.
+export const FINAL_COPY = (
+  <p>Riders won this. Join the City Bike Riders Union to keep it affordable.</p>
+);
+
+// The pitch for the far draw-out: the announced cap (NYC Mayor's Office and
+// Lyft, Nov 23 2026), which lets the same $3.65 cover a ride of up to 45 min.
+export const CAP_COPY = (
+  <p>From January 19, 2027, the same $3.65 covers a ride of up to 45 minutes.</p>
 );
 
 // The reflect step grounds the shed in places: the farthest landmarks it reaches
@@ -51,113 +35,110 @@ export function ReflectCopy() {
   const origin = routes.data?.origin;
   const shed = walkshed.data;
   const reach = useMemo(
-    () => (shed && origin ? landmarkReach(shed, 11, origin) : null),
+    () => (shed && origin ? landmarkReach(shed, 13, origin) : null),
     [shed, origin],
   );
   const can = reach?.reachable ?? [];
   const cant = reach?.unreachable ?? [];
   return (
     <>
-      <p>For $3 on an electric Citi Bike you can currently get to:</p>
+      <p className="text-lg leading-snug font-semibold text-gray-900 md:text-xl">
+        Today, $3.65 on an electric Citi Bike buys you 13 minutes of riding.
+      </p>
       {(can.length > 0 || cant.length > 0) && (
-        <p>
-          {can.length > 0 && cant.length > 0 ? (
-            <>
-              You can get to <Places list={can} />, but not{" "}
-              <Places list={cant} join="or" />.
-            </>
-          ) : can.length > 0 ? (
-            <>
-              You can get to <Places list={can} />.
-            </>
-          ) : (
-            <>
-              You can’t even get to <Places list={cant} join="or" />.
-            </>
-          )}
-        </p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+          {can.length > 0 && <ReachList title="Within reach" list={can} mark="near" />}
+          {cant.length > 0 && <ReachList title="Out of reach" list={cant} mark="out" />}
+        </div>
       )}
-      
     </>
   );
 }
 
-// The compare step does the same for the ≤45-minute shed, but only with the
+// A column of named places: a small header, then each place with its mark —
+// a check in the draw-out's colour (orange for today's ride, indigo for the
+// capped one) or a grey X for out of reach — and its map emoji, so the list
+// and the labels on the map read as the same places.
+const rgb = ([r, g, b]: readonly number[]) => `rgb(${r},${g},${b})`;
+
+const MARKS = {
+  near: { Icon: Check, color: rgb(COLOR_NEAR), label: "Reachable:" },
+  far: { Icon: Check, color: rgb(COLOR_ALL), label: "Reachable:" },
+  out: { Icon: X, color: "rgb(156,163,175)", label: "Out of reach:" },
+} as const;
+
+function ReachList({
+  title,
+  list,
+  mark,
+}: {
+  title: string;
+  list: Landmark[];
+  mark: keyof typeof MARKS;
+}) {
+  const { Icon, color, label } = MARKS[mark];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h3 className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+        {title}
+      </h3>
+      <ul className="flex flex-col gap-1 text-sm leading-snug">
+        {list.map((l) => (
+          <li
+            key={l.id}
+            className={`flex items-start gap-1.5 ${mark === "out" ? "text-gray-500" : "text-gray-900"}`}
+          >
+            <Icon
+              aria-label={label}
+              size={14}
+              strokeWidth={3}
+              className="mt-[3px] shrink-0"
+              style={{ color }}
+            />
+            <span>
+              {l.emoji && (
+                <span aria-hidden="true" className="mr-1">
+                  {l.emoji}
+                </span>
+              )}
+              {l.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// The far step does the same for the ≤45-minute shed, but only with the
 // iconic (tier 1) landmarks, farthest first — the places that make the
-// subsidized ride feel like a different city.
-function CompareCopy() {
+// capped ride feel like a different city. Shared with FinalPanel, which
+// highlights the same places on the map.
+export function useIconicReach(): Landmark[] {
   const selected = useApp((s) => s.selected);
   const walkshed = useWalkshed(selected?.id ?? null);
   const routes = useRoutes(selected?.id ?? null);
   const origin = routes.data?.origin;
   const shed = walkshed.data;
-  const iconic = useMemo(
+  return useMemo(
     () =>
       shed && origin
         ? landmarkReach(shed, 45, origin, { only: (l) => l.tier === 1 }).reachable
         : [],
     [shed, origin],
   );
+}
+
+export function CompareCopy() {
+  const iconic = useIconicReach();
   return (
     <>
+      <p className="text-lg leading-snug font-semibold text-gray-900 md:text-xl">
+        Same $3.65, more than three times the ride.
+      </p>
       {iconic.length > 0 && (
-        <p>
-          Now you can get to <Places list={iconic} />.
-        </p>
+        <ReachList title="Within reach under the cap" list={iconic} mark="far" />
       )}
-      <p>That's a huge difference in how far you can get for the same price!</p>
     </>
-  );
-}
-
-// "A, B and C" / "A, B or C" — each a Place.
-function Places({ list, join = "and" }: { list: Landmark[]; join?: "and" | "or" }) {
-  return (
-    <>
-      {list.map((l, i) => (
-        <span key={l.id}>
-          {i > 0 && (i === list.length - 1 ? ` ${join} ` : ", ")}
-          <Place l={l} />
-        </span>
-      ))}
-    </>
-  );
-}
-
-// A landmark named inline, with its map emoji so the sentence and the label on
-// the map read as the same thing.
-function Place({ l }: { l: Landmark }) {
-  return (
-    <span className="font-semibold whitespace-nowrap">
-      {l.emoji && (
-        <span aria-hidden="true" className="mr-1">
-          {l.emoji}
-        </span>
-      )}
-      {l.name}
-    </span>
-  );
-}
-
-export default function StoryCopy() {
-  const phase = useApp((s) => s.phase);
-  const copy = COPY[phase];
-  return (
-    <AnimatePresence mode="wait">
-      {copy && (
-        <motion.div
-          key={phase}
-          className="pointer-events-none fixed inset-0 flex items-center justify-center p-6"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.25 }}
-        >
-          <div className="flex max-w-xl flex-col gap-3 rounded-2xl bg-white/90 px-8 py-6 text-center text-lg leading-relaxed text-gray-900 shadow-xl backdrop-blur md:text-xl">
-            {copy}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }

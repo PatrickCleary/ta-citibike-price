@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Route every reachable trip from a station via a local OSRM server.
 
-For a given origin station, looks up the stations reachable within 11 and 45
+For a given origin station, looks up the stations reachable within 13 and 45
 min (reachable/<id>.json) and asks OSRM for the bike route to each. Geometries
 are stored as polyline-encoded strings (precision 5, OSRM's `geometries=polyline`).
 
@@ -12,11 +12,11 @@ Writes routes/<station_id>.json:
       "origin": [lon, lat],
       "profile": "bike",
       "precision": 5,
-      "11": {"<dest_id>": "<polyline>", ...},   # trips reachable <= 11 min
+      "13": {"<dest_id>": "<polyline>", ...},   # trips reachable <= 13 min
       "45": {"<dest_id>": "<polyline>", ...}     # trips reachable <= 45 min (superset)
     }
 
-The 45 set is a superset of 11; each destination is routed only once and the
+The 45 set is a superset of 13; each destination is routed only once and the
 polyline string is referenced in both tiers.
 
 Usage:  python3 route_trips.py [station_id]
@@ -27,6 +27,8 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from pipeline_stations import load_stations
 
 OSRM = "http://localhost:5000"
 PROFILE = "bike"   # path segment is cosmetic; OSRM uses its compiled profile
@@ -39,9 +41,7 @@ DEFAULT_STATION = "1965202298784063998"
 
 
 def load_coords():
-    with open("stations.json") as f:
-        stations = json.load(f)["data"]["stations"]
-    return {s["station_id"]: (s["lon"], s["lat"]) for s in stations}
+    return {s["station_id"]: (s["lon"], s["lat"]) for s in load_stations()}
 
 
 def route(coords, origin_id, dest_id):
@@ -92,7 +92,7 @@ def route_station(sid, coords, ex):
         "origin": list(coords[sid]),
         "profile": PROFILE,
         "precision": 5,
-        "11": {d: geom[d] for d in reach["11"] if d in geom},
+        "13": {d: geom[d] for d in reach["13"] if d in geom},
         "45": {d: geom[d] for d in reach["45"] if d in geom},
     }
     path = os.path.join(OUTDIR, f"{sid}.json")

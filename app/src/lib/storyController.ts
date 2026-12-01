@@ -110,7 +110,7 @@ export class StoryController {
 
   // ── Draw-out animations (triggered by the UI's play buttons) ────────────────
 
-  // Step 2: draw the ≤11 set out at constant bike speed, then hold.
+  // Step 2: draw the ≤13 set out at constant bike speed, then hold.
   playNear(onDone?: () => void) {
     this.play("near", onDone);
   }
@@ -141,8 +141,7 @@ export class StoryController {
 
   // Clear the drawn lines and ease back to the origin view, without playing
   // anything. Returns the ease's duration, or null if there's no pick to rewind
-  // to. Standalone, this is the "start the story over" frame (the final step's
-  // Replay); `replay` chains a draw-out onto it.
+  // to. `replay` chains a draw-out onto it.
   rewindToOrigin(key: StepKey = "near"): number | null {
     this.stop();
     if (!this.hasOrigin()) return null;
@@ -237,7 +236,7 @@ export class StoryController {
     this.isolateOrigin(id);
     this.ensureDockStyling(id, key, t, !!opts?.hideTrips);
     // The far step keeps the near shed up as a ghost throughout (rewind, draw-out
-    // and resting frame), so the ≤45 ride grows out past today's ≤11 reach.
+    // and resting frame), so the ≤45 ride grows out past today's ≤13 reach.
     const nearGhost = key === "far" && !this.explore ? "ghost" : "off";
     if (opts?.hideTrips) {
       this.trips.setTiers({ visible: false, progress: 0, opacity: 1 }, { visible: false, progress: 0, opacity: 1 });

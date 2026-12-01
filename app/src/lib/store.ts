@@ -14,7 +14,7 @@ export interface Dock {
   name: string;
 }
 
-// The story is six discrete, independently re-enterable steps (plus `intro`,
+// The story is four discrete, independently re-enterable steps (plus `intro`,
 // the pre-selection state). Each step owns a static resting frame; the two
 // draw-out steps (`near`, `far`) also have an animation the UI's play button
 // triggers — from `selected` and `reflect` respectively, the steps that pose the
@@ -25,15 +25,13 @@ export type Phase =
   | "selected"
   | "near"
   | "reflect"
-  | "far"
-  | "compare"
-  | "final";
+  | "far";
 
 // The animated draw-out steps (the ones with a bike-speed tween).
 export type StepKey = "near" | "far";
 
 // Which tiers the far step's resting frame shows. The far draw-out itself is
-// always ≤45-only; the bottom toggle can then add the ≤11 tier back on top, or
+// always ≤45-only; the bottom toggle can then add the ≤13 tier back on top, or
 // show it alone. At least one is always on.
 export interface Layers {
   near: boolean;
@@ -52,8 +50,6 @@ export const STEP_ORDER = [
   "near",
   "reflect",
   "far",
-  "compare",
-  "final",
 ] as const satisfies readonly Phase[];
 
 interface AppState {
@@ -76,11 +72,6 @@ interface AppState {
    *  any step change turns it off. */
   exploring: boolean;
   setExploring: (on: boolean) => void;
-  /** Draw-outs played through at least once for this pick. The step that
-   *  poses a draw-out (`selected`, `reflect`) can't be skipped with Next until
-   *  its animation has been watched. */
-  watched: Record<StepKey, boolean>;
-  markWatched: (k: StepKey) => void;
   /** Tiers shown on the far step (see Layers). */
   layers: Layers;
   setLayers: (l: Layers) => void;
@@ -107,13 +98,21 @@ interface HighlightState {
   /** Named as reachable / as just out of reach, by landmark id. */
   reachable: string[];
   unreachable: string[];
-  setHighlight: (reachable: string[], unreachable: string[]) => void;
+  /** The draw-out the copy is about, for the reachable ring's colour. */
+  tone: "near" | "far";
+  setHighlight: (
+    reachable: string[],
+    unreachable: string[],
+    tone?: "near" | "far",
+  ) => void;
 }
 
 export const useHighlight = create<HighlightState>((set) => ({
   reachable: [],
   unreachable: [],
-  setHighlight: (reachable, unreachable) => set({ reachable, unreachable }),
+  tone: "near",
+  setHighlight: (reachable, unreachable, tone = "near") =>
+    set({ reachable, unreachable, tone }),
 }));
 
 export const useApp = create<AppState>((set) => ({
@@ -124,10 +123,7 @@ export const useApp = create<AppState>((set) => ({
       phase: s ? STEP_ORDER[0] : "intro",
       layers: FAR_ONLY,
       exploring: false,
-      watched: { near: false, far: false },
     }),
-  watched: { near: false, far: false },
-  markWatched: (k) => set((s) => ({ watched: { ...s.watched, [k]: true } })),
   switchStation: (s) => set({ selected: s, exploring: false }),
   exploring: false,
   setExploring: (exploring) => set({ exploring }),

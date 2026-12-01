@@ -45,8 +45,8 @@ const NO_DOCK = "__none__";
 
 const SELECTED_COLOR = BRAND_ORANGE;
 const BASE_COLOR = BRAND_ORANGE;
-const COLOR_NEAR = CONTOURS[0].color; // ≤11 min — emerald
-const COLOR_RING = CONTOURS[1].color; // 11–45 min — indigo
+const COLOR_NEAR = CONTOURS[0].color; // ≤13 min — emerald
+const COLOR_RING = CONTOURS[1].color; // 13–45 min — indigo
 
 // Reused empty set for selections that show no tiers (a plain highlight).
 const EMPTY: Set<string> = new Set();

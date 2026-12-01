@@ -1,0 +1,52 @@
+---
+// Shell for plain text pages linked from the pause screen (Info): same
+// column width, padding and logo as IntroOverlay, smaller type.
+import "../styles/global.css";
+import CloudflareAnalytics from "../components/CloudflareAnalytics.astro";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Transportation Alternatives</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+    <CloudflareAnalytics />
+  </head>
+  <body class="bg-white text-gray-800">
+    <main class="mx-auto box-content flex max-w-xl flex-col gap-8 px-4 py-10 md:py-14">
+      <header class="flex flex-col gap-6">
+        <a href="/" class="self-start text-sm text-gray-600 underline underline-offset-2 hover:text-gray-900">
+          ← Back to the map
+        </a>
+        <a href="https://www.transalt.org" target="_blank" rel="noopener noreferrer" class="self-start">
+          <img
+            src="/ta_logo_RGB_REFRESH_transparent.webp"
+            alt="Transportation Alternatives"
+            class="h-10 w-auto md:h-12"
+          />
+        </a>
+      </header>
+
+      <!-- The page supplies its own <section>s, each headed by an <h2>. -->
+      <div class="flex flex-col gap-10 text-sm leading-relaxed [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-gray-900">
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>

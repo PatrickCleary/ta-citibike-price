@@ -1,6 +1,6 @@
 # Citi Bike Bikesheds
 
-11-minute and 45-minute **bicycle bikesheds** (isochrones) computed from every
+13-minute and 45-minute **bicycle bikesheds** (isochrones) computed from every
 Citi Bike station in NYC using a local [Valhalla](https://github.com/valhalla/valhalla)
 routing engine.
 
@@ -9,14 +9,14 @@ bike. We generate two per station and store them together as GeoJSON.
 
 ## Output
 
-`output/<station_id>.geojson` — one file per station (2,412 total), named by the
+`output/<station_id>.geojson` — one file per station (2,519 in the Dec 2026 feed), named by the
 station's `station_id`.
 
 Each file is a GeoJSON `FeatureCollection` containing **two polygon features**:
 
 | `properties.contour` | meaning                       |
 |----------------------|-------------------------------|
-| `11`                 | reachable within 11 minutes   |
+| `13`                 | reachable within 13 minutes   |
 | `45`                 | reachable within 45 minutes   |
 
 Each feature also carries a `station_id`, and the collection carries top-level
@@ -29,7 +29,7 @@ Each feature also carries a `station_id`, and the collection carries top-level
   "station_name": "2 Ave & 36 St",
   "features": [
     { "type": "Feature", "properties": { "contour": 45, "metric": "time", "station_id": "..." }, "geometry": { "type": "Polygon", "coordinates": [...] } },
-    { "type": "Feature", "properties": { "contour": 11, "metric": "time", "station_id": "..." }, "geometry": { "type": "Polygon", "coordinates": [...] } }
+    { "type": "Feature", "properties": { "contour": 13, "metric": "time", "station_id": "..." }, "geometry": { "type": "Polygon", "coordinates": [...] } }
   ]
 }
 ```
@@ -38,8 +38,13 @@ Each feature also carries a `station_id`, and the collection carries top-level
 
 - `ny_nj_2026-02-17/NewYork.osm.pbf` — OSM extract of the NY/NJ region (~150 MB).
   Used to build the Valhalla routing graph.
-- `stations.json` — Citi Bike GBFS `station_information` feed. We read
-  `data.stations[].{station_id, lat, lon, name}` (2,412 stations).
+- `stations.json` — Citi Bike GBFS `station_information` feed, a symlink to the
+  current snapshot in `stations/<date>/stations.json` (keep old snapshots; add a
+  new dated folder and repoint the symlink when refreshing). We read
+  `data.stations[].{station_id, lat, lon, name}` (2,519 stations as of Dec 2026,
+  including Jersey City and Hoboken). Every script loads it through
+  `pipeline_stations.py`, which drops the docks the app leaves off the map
+  (2,407 remain, see below).
 
 > The other files in `ny_nj_2026-02-17/` (`*.osrm.*`) are **OSRM** preprocessed
 > data and are **not used** — Valhalla builds its own tile format from the
@@ -89,7 +94,7 @@ python3 compute_bikesheds.py
 
 This reads `stations.json`, queries Valhalla's `/isochrone` endpoint for each
 station (8 concurrent workers), and writes `output/<station_id>.geojson`. It
-takes ~60 seconds for all 2,412 stations.
+takes ~60 seconds for all ~2,500 stations.
 
 The script is **resumable** — it skips stations whose output already exists, so
 you can re-run it safely after an interruption.
@@ -118,7 +123,7 @@ Valhalla's `bicycle` costing profile with default bicycle parameters.
 
 **Both contours in one request.** Valhalla's `/isochrone` accepts multiple
 `contours` in a single call, so each station is one request returning both the
-11- and 45-minute polygons — fewer requests and both sheds naturally land in the
+13- and 45-minute polygons — fewer requests and both sheds naturally land in the
 same file.
 
 **`polygons: true`.** Returns filled polygons (areas) rather than lines, which
@@ -147,10 +152,14 @@ backoff to absorb transient errors.
   Bainbridge Ave, north Bronx, `40.87634, -73.87902`). With `denoise` set,
   Valhalla returns HTTP 400 with an internal error
   (`vector::_M_range_check ... size 0`) for this location; the request succeeds
-  if `denoise` is omitted. So `output/` contains **2,411** of 2,412 stations.
-- `stations.json` contains **NYC** stations only. New Jersey Citi Bike stations
-  are not in this feed and therefore not in the output, even though the OSM
-  extract covers NJ.
+  if `denoise` is omitted. So `output/` is one station short of the feed.
+- **New Jersey and Governors Island docks are skipped entirely** — no shed,
+  reachability, routes or walkshed file is built for them, and they never appear
+  as a destination. `pipeline_stations.py` drops the Jersey City and Hoboken
+  docks by position (west of the Hudson and north of Bay Ridge, the same rule as
+  `app/scripts/build-data.mjs`) and the three Governors Island docks listed in
+  `excluded_stations.json`. That leaves 2,407 of the feed's 2,519 stations, the
+  same set the app shows.
 - Sheds reflect the **OSM road/path network as of the extract date**
   (`ny_nj_2026-02-17`) and Valhalla's default bicycle costing — not real-time
   conditions, elevation (elevation was disabled), or traffic.
@@ -159,8 +168,11 @@ backoff to absorb transient errors.
 
 | Path                    | Description                                          |
 |-------------------------|------------------------------------------------------|
+| `pipeline_stations.py`  | Station list shared by the scripts (drops NJ, Governors Island) |
+| `excluded_stations.json`| Docks skipped by the pipeline (Governors Island)     |
 | `compute_bikesheds.py`  | Queries Valhalla and writes per-station GeoJSON      |
-| `stations.json`         | Citi Bike station feed (input)                       |
+| `stations.json`         | Symlink to the current feed under `stations/<date>/` |
+| `stations/<date>/`      | Dated GBFS station feed snapshots, never overwritten |
 | `ny_nj_2026-02-17/`     | OSM extract (`NewYork.osm.pbf` is the input we use)  |
 | `valhalla/`             | Valhalla config + built tiles (generated)            |
 | `output/`               | Per-station bikeshed GeoJSON (generated)             |
