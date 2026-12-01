@@ -19,9 +19,16 @@ Writes routes/<station_id>.json:
 The 45 set is a superset of 13; each destination is routed only once and the
 polyline string is referenced in both tiers.
 
+OSRM's full-overview geometry carries a vertex every ~40m (~470k across a busy
+dock's 45-min set). Each route is simplified (Douglas-Peucker, SIMPLIFY_M) before
+it is stored: the drawn line is indistinguishable on the map, the file is ~4x
+smaller, and the web app has less to decode and draw. The app simplifies again
+on load (app/src/lib/tripLines.ts), so files routed before this are fine too.
+
 Usage:  python3 route_trips.py [station_id]
 """
 import json
+import math
 import os
 import sys
 import time
@@ -36,8 +43,83 @@ REACHDIR = "reachable"
 OUTDIR = "routes"
 WORKERS = 16
 RETRIES = 3
+SIMPLIFY_M = 2.0   # Douglas-Peucker tolerance, metres (match tripLines.ts)
 
 DEFAULT_STATION = "1965202298784063998"
+
+
+# --- polyline (precision 5) + simplification ---------------------------------
+
+def decode_polyline(s, precision=5):
+    """Google encoded polyline -> [(lat, lon), ...]."""
+    factor = 10 ** precision
+    coords, i, lat, lon = [], 0, 0, 0
+    while i < len(s):
+        deltas = []
+        for _ in range(2):
+            shift = result = 0
+            while True:
+                b = ord(s[i]) - 63
+                i += 1
+                result |= (b & 0x1F) << shift
+                shift += 5
+                if b < 0x20:
+                    break
+            deltas.append(~(result >> 1) if result & 1 else result >> 1)
+        lat += deltas[0]
+        lon += deltas[1]
+        coords.append((lat / factor, lon / factor))
+    return coords
+
+
+def encode_polyline(coords, precision=5):
+    """[(lat, lon), ...] -> Google encoded polyline."""
+    factor = 10 ** precision
+    out, plat, plon = [], 0, 0
+    for lat, lon in coords:
+        ilat, ilon = round(lat * factor), round(lon * factor)
+        for d in (ilat - plat, ilon - plon):
+            v = ~(d << 1) if d < 0 else d << 1
+            while v >= 0x20:
+                out.append(chr((0x20 | (v & 0x1F)) + 63))
+                v >>= 5
+            out.append(chr(v + 63))
+        plat, plon = ilat, ilon
+    return "".join(out)
+
+
+def simplify_polyline(poly, tol_m=SIMPLIFY_M):
+    """Douglas-Peucker over an encoded polyline, in a local equirectangular
+    plane (exact enough at city scale). Endpoints are always kept."""
+    pts = decode_polyline(poly)
+    n = len(pts)
+    if n < 3:
+        return poly
+    ky = 111320.0
+    kx = ky * math.cos(math.radians(pts[0][0]))
+    xs = [lon * kx for _, lon in pts]
+    ys = [lat * ky for lat, _ in pts]
+    keep = [False] * n
+    keep[0] = keep[-1] = True
+    tol2 = tol_m * tol_m
+    stack = [(0, n - 1)]
+    while stack:
+        a, b = stack.pop()
+        dx, dy = xs[b] - xs[a], ys[b] - ys[a]
+        len2 = dx * dx + dy * dy or 1.0
+        worst, at = 0.0, -1
+        for i in range(a + 1, b):
+            u = ((xs[i] - xs[a]) * dx + (ys[i] - ys[a]) * dy) / len2
+            u = 0.0 if u < 0 else 1.0 if u > 1 else u
+            ex, ey = xs[a] + u * dx - xs[i], ys[a] + u * dy - ys[i]
+            d2 = ex * ex + ey * ey
+            if d2 > worst:
+                worst, at = d2, i
+        if worst > tol2:
+            keep[at] = True
+            stack.append((a, at))
+            stack.append((at, b))
+    return encode_polyline([p for p, k in zip(pts, keep) if k])
 
 
 def load_coords():
@@ -56,7 +138,8 @@ def route(coords, origin_id, dest_id):
                 data = json.loads(r.read())
             if data.get("code") != "Ok" or not data.get("routes"):
                 return dest_id, None, f"no route ({data.get('code')})"
-            return dest_id, data["routes"][0]["geometry"], None
+            geometry = simplify_polyline(data["routes"][0]["geometry"])
+            return dest_id, geometry, None
         except Exception as e:  # noqa
             last = e
             time.sleep(0.5 * (attempt + 1))

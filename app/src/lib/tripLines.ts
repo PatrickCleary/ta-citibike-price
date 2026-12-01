@@ -63,6 +63,36 @@ const fitPadding = (): Padding => {
   return { top: p, bottom: p + CONTROL_BAR_PX, left: p, right: p };
 };
 
+// Route simplification tolerance, metres. The routed polylines carry a vertex
+// every ~40m (≈470k across a busy dock's ≤45 set); at this tolerance the drawn
+// line is indistinguishable at any zoom the story uses, with ~85% fewer
+// vertices. See simplify().
+const SIMPLIFY_M = 2;
+
+// TripsLayer draws every segment of every route each frame and only discards
+// pixels outside the comet window in the fragment shader — so the full route
+// network is rasterized per frame, hundreds of routes deep near the origin. On a
+// phone GPU (and at DPR 3) that fill is what makes the draw-out stutter. This
+// collapses a segment in the VERTEX shader when it lies entirely outside
+// [currentTime - trailLength, currentTime], so only the live comets reach the
+// rasterizer. Same uniforms, same data: nothing extra per frame on the CPU.
+class CulledTripsLayer<D> extends TripsLayer<D> {
+  static layerName = "CulledTripsLayer";
+  getShaders() {
+    const shaders = super.getShaders();
+    shaders.inject = {
+      ...shaders.inject,
+      "vs:#main-end": `${shaders.inject["vs:#main-end"]}
+if (instanceTimestamps > trips.currentTime ||
+    (trips.fadeTrail && instanceNextTimestamps < trips.currentTime - trips.trailLength)) {
+  gl_Position = vec4(0.0); // degenerate: the whole segment draws nothing
+}
+`,
+    };
+    return shaders;
+  }
+}
+
 // Comet tail length, in ride-seconds. Speed is constant (SPEED_MPS), so this is
 // a fixed on-the-ground length: each line is a moving segment of this span that
 // fades out behind the head, so a line fully fades once its head docks.
@@ -173,13 +203,66 @@ function decode(
     .map(([lat, lng]) => [lng, lat] as [number, number]);
   if (path.length < 2) return null;
   // timestamps are ride-seconds at SPEED_MPS (cumulative), offset by start.
+  // Computed on the FULL path, before simplifying, so a kept vertex keeps its
+  // true ride time and arrivals don't shift.
   const timestamps = [start];
   for (let i = 1; i < path.length; i++) {
     timestamps.push(
       timestamps[i - 1] + meters(path[i - 1], path[i]) / SPEED_MPS,
     );
   }
-  return { id, path, timestamps, color };
+  return { id, color, ...simplify(path, timestamps, SIMPLIFY_M) };
+}
+
+// Douglas–Peucker over a path (and its parallel timestamps), keeping vertices
+// that deviate more than `tol` metres from the simplified line. Works in a
+// local equirectangular plane, which is exact enough at city scale.
+function simplify(
+  path: [number, number][],
+  timestamps: number[],
+  tol: number,
+): { path: [number, number][]; timestamps: number[] } {
+  const n = path.length;
+  if (n < 3) return { path, timestamps };
+  const ky = 111320; // metres per degree of latitude
+  const kx = ky * Math.cos((path[0][1] * Math.PI) / 180);
+  const xs = path.map((p) => p[0] * kx);
+  const ys = path.map((p) => p[1] * ky);
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const tol2 = tol * tol;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const dx = xs[b] - xs[a];
+    const dy = ys[b] - ys[a];
+    const len2 = dx * dx + dy * dy || 1;
+    let worst = 0;
+    let at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const u = clamp01(((xs[i] - xs[a]) * dx + (ys[i] - ys[a]) * dy) / len2);
+      const ex = xs[a] + u * dx - xs[i];
+      const ey = ys[a] + u * dy - ys[i];
+      const d2 = ex * ex + ey * ey;
+      if (d2 > worst) {
+        worst = d2;
+        at = i;
+      }
+    }
+    if (worst > tol2) {
+      keep[at] = 1;
+      stack.push([a, at], [at, b]);
+    }
+  }
+  const outPath: [number, number][] = [];
+  const outTimes: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (keep[i]) {
+      outPath.push(path[i]);
+      outTimes.push(timestamps[i]);
+    }
+  }
+  return { path: outPath, timestamps: outTimes };
 }
 
 const lastArrival = (trips: Trip[]): number =>
@@ -415,7 +498,7 @@ export class TripLines {
       end: number,
       tier: TierState,
     ) =>
-      new TripsLayer<Trip>({
+      new CulledTripsLayer<Trip>({
         id,
         data: tier.visible ? trips : [],
         getPath: (d) => d.path,

@@ -71,6 +71,9 @@ const transformRequest: maplibregl.RequestTransformFunction = (url) => {
   return { url };
 };
 
+// Canvas resolution cap (see the pixelRatio prop below).
+const MAX_PIXEL_RATIO = 2;
+
 // One react-query client for the whole island.
 const queryClient = new QueryClient();
 
@@ -407,6 +410,14 @@ function MapView({
             onClick={handleClick}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
+            // 3× phones would otherwise render 2.25× the pixels of 2× for a
+            // difference nobody can see — and the draw-out repaints the whole
+            // canvas (map + trip lines, interleaved) every frame.
+            pixelRatio={
+              typeof window === "undefined"
+                ? 1
+                : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+            }
             dragRotate={false}
             touchPitch={false}
             // Attribution is placed by hand below: bottom-right on desktop as
