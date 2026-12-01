@@ -10,7 +10,7 @@ import { COLOR_ALL, COLOR_NEAR } from "../lib/tripLines";
 // (ReflectPanel) and the closing far step's (FinalPanel).
 
 // Where the closing pitch sends people.
-export const TAKE_ACTION_URL = "https://act.transalt.org/a/3citibike";
+export const TAKE_ACTION_URL = "https://act.transalt.org/a/join-city-bike-rider-union";
 
 // The closing pitch, above Take action.
 export const FINAL_COPY = (
