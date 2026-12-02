@@ -14,7 +14,7 @@ export const TAKE_ACTION_URL = "https://act.transalt.org/a/join-city-bike-rider-
 
 // The closing pitch, above Take action.
 export const FINAL_COPY = (
-  <p>Riders won this. Join the City Bike Riders Union to keep it affordable.</p>
+  <p>Join the City Bike Riders Union to keep it affordable.</p>
 );
 
 // The pitch for the far draw-out: the announced cap (NYC Mayor's Office and
@@ -134,7 +134,7 @@ export function CompareCopy() {
   return (
     <>
       <p className="text-lg leading-snug font-semibold text-gray-900 md:text-xl">
-        Same $3.65, more than three times the ride.
+        The same $3.65 can now get you much further.
       </p>
       {iconic.length > 0 && (
         <ReachList title="Within reach under the cap" list={iconic} mark="far" />

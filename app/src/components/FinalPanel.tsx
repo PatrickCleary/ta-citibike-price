@@ -1,6 +1,8 @@
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { useApp } from "../lib/store";
+import { useMapStore } from "../lib/mapStore";
+import { useResetMap } from "../lib/mapControl";
 import { LINE } from "./StoryOverlay";
 import StoryPanel, { PANEL_PRIMARY } from "./StoryPanel";
 import { Legend } from "./Legend";
@@ -13,13 +15,12 @@ import {
 
 // After the far draw-out, the story's close: both tiers' counts (the map key,
 // which also toggles each tier's lines and shed), the iconic places the
-// capped ride reaches, the pitch, and Take action. "Try another station"
-// hands the map back for picking a new origin in place (exploring); the panel
-// returns for whichever dock is picked.
+// capped ride reaches, the pitch, and Take action. Reset goes back to the very
+// beginning: no station, the whole city, and the intro screen up again.
 export default function FinalPanel() {
   const layers = useApp((s) => s.layers);
   const setLayers = useApp((s) => s.setLayers);
-  const setExploring = useApp((s) => s.setExploring);
+  const resetMap = useResetMap();
   const iconic = useIconicReach();
 
   return (
@@ -59,9 +60,12 @@ export default function FinalPanel() {
         <button
           type="button"
           className="cursor-pointer self-center text-sm text-gray-600 underline underline-offset-2 hover:text-gray-900"
-          onClick={() => setExploring(true)}
+          onClick={() => {
+            resetMap();
+            useMapStore.getState().openIntro?.();
+          }}
         >
-          or try another station
+          Reset
         </button>
       </motion.div>
     </StoryPanel>
