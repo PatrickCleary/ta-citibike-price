@@ -39,6 +39,9 @@ export class StoryController {
   // clickable) so a new origin can be picked from it. Every other entry point
   // resets this via stop(); holdFar sets it.
   private explore = false;
+  // One-shot: the next showIntro leaves the camera where it is (see
+  // keepCameraOnIntro).
+  private keepCamera = false;
 
   constructor(
     private map: maplibregl.Map,
@@ -57,7 +60,15 @@ export class StoryController {
     this.isolateOrigin(null);
     this.trips.setTiers({ visible: false, progress: 0, opacity: 1 }, { visible: false, progress: 0, opacity: 1 });
     this.sheds.show(null);
-    this.map.jumpTo({ center: FULL_VIEW.center, zoom: FULL_VIEW.zoom });
+    if (this.keepCamera) this.keepCamera = false;
+    else this.map.jumpTo({ center: FULL_VIEW.center, zoom: FULL_VIEW.zoom });
+  }
+
+  // Make the next return to the intro keep the current camera instead of
+  // jumping to the full-metro view: "select a different station" wants the
+  // reader to pick a neighbour of the dock they're looking at.
+  keepCameraOnIntro() {
+    this.keepCamera = true;
   }
 
   // Step 1 (selected): isolate + style the picked origin, no trips yet. Leaves

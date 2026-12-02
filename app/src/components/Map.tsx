@@ -74,6 +74,44 @@ const transformRequest: maplibregl.RequestTransformFunction = (url) => {
 // Canvas resolution cap (see the pixelRatio prop below).
 const MAX_PIXEL_RATIO = 2;
 
+// Nearest dock to a point, by straight-line distance (equirectangular, plenty
+// at city scale).
+function nearestStation<T extends { lon: number; lat: number }>(
+  stations: T[],
+  lon: number,
+  lat: number,
+): T | null {
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  let best: T | null = null;
+  let bestD = Infinity;
+  for (const s of stations) {
+    const d = ((s.lon - lon) * cosLat) ** 2 + (s.lat - lat) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best;
+}
+
+// The searched address, as a label on the map: the station bubble's shape
+// (pill + tail, tip on the spot) in a quiet gray, so it reads as "you are here"
+// and never as a dock. Street part only ("350 5th Avenue"), the rest of the
+// label is the city and country.
+function addressPin(label: string): maplibregl.Marker {
+  const el = document.createElement("div");
+  el.className = "pointer-events-none flex flex-col items-center";
+  const pill = document.createElement("div");
+  pill.className =
+    "rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-gray-700 shadow-md ring-1 ring-black/10";
+  pill.textContent = label.split(",")[0].trim();
+  const tail = document.createElement("div");
+  tail.className =
+    "h-0 w-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-gray-100";
+  el.append(pill, tail);
+  return new maplibregl.Marker({ element: el, anchor: "bottom" });
+}
+
 // One react-query client for the whole island.
 const queryClient = new QueryClient();
 
@@ -104,10 +142,6 @@ function MapView({
   const [intro, setIntro] = useState(false); // intro ripple already played?
   const [splash, setSplash] = useState(true); // IntroOverlay open? (on first load, or via the corner dot)
   const markerRef = useRef<maplibregl.Marker>(null);
-  // A camera move to make once the intro frame has been painted (see
-  // handleSelect: an address search mid-story resets to the intro first, and
-  // showIntro's jump would otherwise cancel the fly).
-  const pendingFlyRef = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const docksRef = useRef<DockController>(null);
   const tripsRef = useRef<TripLines>(null);
   const shedsRef = useRef<WalkshedLayer>(null);
@@ -253,28 +287,28 @@ function MapView({
     useHover.getState().setHovered(null);
   }, []);
 
+  // Drop the address pin (new search, cleared search, start over).
+  const clearPin = useCallback(() => {
+    markerRef.current?.remove();
+    markerRef.current = null;
+  }, []);
+  useEffect(() => {
+    useMapStore.setState({ clearAddressPin: clearPin });
+    return () => useMapStore.setState({ clearAddressPin: null });
+  }, [clearPin]);
+
   const handleSelect = useCallback((result: Suggestion) => {
     if (result.id && result.label && result.lon && result.lat) {
-      const fly = {
-        center: [result.lon, result.lat] as [number, number],
-        zoom: result.type === "station" ? 16 : 15,
-      };
-      // A search is a fresh start. Picking a station resets the story through
-      // setSelected; an address mid-story has to drop the old pick itself,
-      // or its trips and sheds would stay up under the new marker. Landing on
-      // the intro paints its frame (a camera jump), so the fly waits for it.
-      if (result.type !== "station" && useApp.getState().selected) {
-        useApp.getState().setSelected(null);
-        docksRef.current?.reset();
-        pendingFlyRef.current = fly;
-      } else {
-        mapRef.current?.flyTo({ ...fly, duration: 800 });
-      }
-
-      markerRef.current?.remove();
-      markerRef.current = null;
+      // A search is a fresh start: either way it ends in a pick, and
+      // selectStation resets the story and eases the camera onto the dock.
+      clearPin();
 
       if (result.type === "station") {
+        mapRef.current?.flyTo({
+          center: [result.lon, result.lat],
+          zoom: 16,
+          duration: 800,
+        });
         const actualStation = stationsByName.get(result.stationName ?? "");
         if (actualStation) {
           selectStation({
@@ -285,9 +319,18 @@ function MapView({
           });
         }
       } else {
-        markerRef.current = new maplibregl.Marker()
+        // An address picks its nearest dock (straight-line) straight away —
+        // people landing on their address didn't realise they then had to pick
+        // one. The address stays labelled on the map, through the story and
+        // through "select a different station", so it's clear where the docks
+        // are relative to it. A new search, clearing the search or starting
+        // over drops it.
+        const nearest = nearestStation(features, result.lon, result.lat);
+        if (!nearest) return;
+        markerRef.current = addressPin(result.label)
           .setLngLat([result.lon, result.lat])
           .addTo(mapRef.current!.getMap());
+        selectStation(nearest);
       }
     }
   }, []);
@@ -304,12 +347,6 @@ function MapView({
   // New pick (or deselect) → reset the per-pick latch so the next pick re-applies
   // origin styling from a clean slate; clear the trip lines on deselect.
   useEffect(() => {
-    // An address search drops a pin to pick a dock near; once a dock is
-    // picked the pin has done its job.
-    if (selected) {
-      markerRef.current?.remove();
-      markerRef.current = null;
-    }
     storyRef.current?.resetPick();
     shedsRef.current?.setData(null);
     // Also on a far-step switch: drop the old origin's lines rather than leave
@@ -323,15 +360,9 @@ function MapView({
     const story = storyRef.current;
     if (!story) return;
     switch (phase) {
-      case "intro": {
+      case "intro":
         story.showIntro();
-        const fly = pendingFlyRef.current;
-        if (fly) {
-          pendingFlyRef.current = null;
-          mapRef.current?.flyTo({ ...fly, duration: 800 });
-        }
         break;
-      }
       case "selected":
         story.showOrigin();
         break;
@@ -541,10 +572,7 @@ function MapView({
             <SearchBar
               mapCenter={mapRef.current?.getCenter()}
               onSelect={handleSelect}
-              onClear={() => {
-                markerRef.current?.remove();
-                markerRef.current = null;
-              }}
+              onClear={clearPin}
             />
           )}
         </div>
@@ -592,10 +620,7 @@ function MapView({
                   handleSelect(result);
                   setSplash(false);
                 }}
-                onClear={() => {
-                  markerRef.current?.remove();
-                  markerRef.current = null;
-                }}
+                onClear={clearPin}
               />
             }
           />
