@@ -16,6 +16,9 @@ interface MapStore {
   // Duration of the latest selection ease (see easeToOrigin), for anything
   // that has to wait for the camera to land on the pick.
   originEaseMs: number;
+  // Drops the address pin an address search left on the map (Map.tsx owns
+  // it). For "start over", which shouldn't leave the old address behind.
+  clearAddressPin: (() => void) | null;
 
   setOriginEaseMs: (ms: number) => void;
   setMap: (map: maplibregl.Map | null) => void;
@@ -28,6 +31,7 @@ export const useMapStore = create<MapStore>((set) => ({
   docks: null,
   story: null,
   originEaseMs: 0,
+  clearAddressPin: null,
 
   setOriginEaseMs: (originEaseMs) => set({ originEaseMs }),
   setMap: (map) => set({ map }),

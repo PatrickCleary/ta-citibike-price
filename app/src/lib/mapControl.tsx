@@ -56,6 +56,23 @@ export const useSelectStation = () => {
   };
 };
 
+// "Select a different station": back to picking, but right where the reader
+// is — at the dock's zoom the docks around it are up (with their names), so a
+// neighbour is one tap away. The address pin, if any, stays as a landmark.
+export const useChangeStation = () => {
+  const { setSelected } = useApp();
+  const setMapInteractive = useSetMapInteractive();
+
+  return () => {
+    const { map, docks, story } = useMapStore.getState();
+    map?.stop(); // a selection ease still landing would carry on otherwise
+    story?.keepCameraOnIntro();
+    setSelected(null);
+    setMapInteractive(true);
+    docks?.reset();
+  };
+};
+
 export const useResetMap = () => {
   const { setSelected } = useApp();
   const setMapInteractive = useSetMapInteractive();
@@ -63,7 +80,8 @@ export const useResetMap = () => {
   return () => {
     setSelected(null);
     setMapInteractive(true);
-    const { map, docks } = useMapStore.getState();
+    const { map, docks, clearAddressPin } = useMapStore.getState();
+    clearAddressPin?.();
     if (!map) return;
     docks?.reset();
     map.easeTo({

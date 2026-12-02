@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Timer } from "lucide-react";
 import { useApp, type StepKey } from "../lib/store";
 import { useMapStore, useSetMapInteractive } from "../lib/mapStore";
-import { useResetMap } from "../lib/mapControl";
+import { useChangeStation } from "../lib/mapControl";
 import PickedHeader from "./PickedHeader";
 import ReflectPanel from "./ReflectPanel";
 import FinalPanel from "./FinalPanel";
@@ -65,7 +65,7 @@ export default function Narrator({
   const advance = useApp((s) => s.advance);
   const exploring = useApp((s) => s.exploring);
   const story = useMapStore((s) => s.story);
-  const resetMap = useResetMap();
+  const changeStation = useChangeStation();
   // A draw-out is running.
   const [busy, setBusy] = useState(false);
   // The selection ease (see mapControl) hasn't landed yet. Narrator mounts
@@ -114,6 +114,9 @@ export default function Narrator({
   const play = (which: StepKey) => {
     if (!story) return;
     setBusy(true);
+    // The searched address has done its job once the rides start drawing out:
+    // from here the story is about the dock.
+    useMapStore.getState().clearAddressPin?.();
     const done = () => {
       setBusy(false);
       advance();
@@ -143,7 +146,7 @@ export default function Narrator({
               name={selected.name}
               borough={boroughOf(selected.id)}
               onPlay={() => play("near")}
-              onChangeStation={resetMap}
+              onChangeStation={changeStation}
             />
           )}
           {showReflect && (
