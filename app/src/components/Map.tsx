@@ -141,6 +141,10 @@ function MapView({
   const mapRef = useRef<MapRef>(null);
   const [intro, setIntro] = useState(false); // intro ripple already played?
   const [splash, setSplash] = useState(true); // IntroOverlay open? (on first load, or via the corner dot)
+  useEffect(() => {
+    useMapStore.setState({ openIntro: () => setSplash(true) });
+    return () => useMapStore.setState({ openIntro: null });
+  }, []);
   const markerRef = useRef<maplibregl.Marker>(null);
   const docksRef = useRef<DockController>(null);
   const tripsRef = useRef<TripLines>(null);
