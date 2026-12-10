@@ -10,11 +10,11 @@ import { COLOR_ALL, COLOR_NEAR } from "../lib/tripLines";
 // (ReflectPanel) and the closing far step's (FinalPanel).
 
 // Where the closing pitch sends people.
-export const TAKE_ACTION_URL = "https://act.transalt.org/a/join-city-bike-rider-union";
+export const TAKE_ACTION_URL = "https://www.transalt.org/volunteer";
 
 // The closing pitch, above Take action.
 export const FINAL_COPY = (
-  <p>Join the City Bike Riders Union to keep it affordable.</p>
+  <p>Volunteer with Transportation Alternatives to keep it affordable.</p>
 );
 
 // The pitch for the far draw-out: the announced cap (NYC Mayor's Office and
